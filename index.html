@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ил-76МД — Калькулятор массы и центровки</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#020617" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ил-76МД" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    input[type="range"] {
+      accent-color: #0284c7;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-30 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-sky-400">
+          <i data-lucide="plane" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Ил-76МД · Центровка и загрузка</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono-tech font-medium bg-slate-800 text-sky-300 border border-slate-700">САХ 6,345 м</span>
+          </div>
+          <p class="text-xs text-slate-400">Инженерно-штурманский расчет массы, центровки (% САХ) и схемы размещения грузов</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="flex items-center bg-slate-800/80 border border-slate-700 rounded-lg p-0.5 text-xs">
+          <button id="btn-runway-concrete" type="button" class="px-2.5 py-1.5 rounded-md font-medium transition-colors bg-sky-600 text-white">
+            ИВПП (190 т)
+          </button>
+          <button id="btn-runway-unpaved" type="button" class="px-2.5 py-1.5 rounded-md font-medium transition-colors text-slate-300 hover:text-white">
+            ГВПП (152 т)
+          </button>
+        </div>
+        <button id="btn-autobalance" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/30 transition-colors" title="Сдвинуть грузы к оптимальной центровке ~28% САХ">
+          <i data-lucide="scale" class="w-3.5 h-3.5"></i>
+          <span>Автобаланс</span>
+        </button>
+        <button id="btn-manifest" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 transition-colors">
+          <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i>
+          <span>Ведомость</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5 no-print">
+    <!-- Status Banner & KPI Row -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Status Card -->
+      <div id="status-card" class="lg:col-span-4 rounded-2xl border p-4 flex flex-col justify-between transition-colors bg-emerald-950/30 border-emerald-500/30">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <div id="status-icon-wrap" class="w-9 h-9 rounded-lg flex items-center justify-center bg-emerald-500/20 text-emerald-400">
+              <i id="status-icon" data-lucide="check-circle-2" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Допуск к полету</div>
+              <div id="status-title" class="text-base font-bold text-emerald-300">В ПРЕДЕЛАХ ДОПУСКА</div>
+            </div>
+          </div>
+          <span id="runway-badge" class="text-[11px] font-mono-tech px-2 py-0.5 rounded bg-slate-900/80 border border-slate-700 text-slate-300">МВМ 190 000 кг</span>
+        </div>
+        <ul id="status-messages" class="mt-3 space-y-1 text-xs text-slate-300">
+          <li>Все массовые и центровочные ограничения РЛЭ соблюдены.</li>
+        </ul>
+      </div>
+
+      <!-- KPI Metrics -->
+      <div class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5">
+          <div class="text-[11px] text-slate-400 uppercase tracking-wider font-medium">Коммерческая (грузы)</div>
+          <div id="kpi-payload" class="mt-1 text-xl font-bold font-mono-tech text-white">0 кг</div>
+          <div id="kpi-payload-sub" class="mt-1 text-[11px] text-slate-400 font-mono-tech">Лимит: 48 000 кг</div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5">
+          <div class="text-[11px] text-slate-400 uppercase tracking-wider font-medium">Без топлива (ZFW)</div>
+          <div id="kpi-zfw" class="mt-1 text-xl font-bold font-mono-tech text-white">0 кг</div>
+          <div id="kpi-zfw-cg" class="mt-1 text-[11px] font-mono-tech text-sky-400">ЦТ: 0.0% САХ</div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5">
+          <div class="text-[11px] text-slate-400 uppercase tracking-wider font-medium">Взлетная (TOW)</div>
+          <div id="kpi-tow" class="mt-1 text-xl font-bold font-mono-tech text-white">0 кг</div>
+          <div id="kpi-tow-cg" class="mt-1 text-[11px] font-mono-tech text-emerald-400">ЦТ: 0.0% САХ</div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5">
+          <div class="text-[11px] text-slate-400 uppercase tracking-wider font-medium">Посадочная (LW)</div>
+          <div id="kpi-lw" class="mt-1 text-xl font-bold font-mono-tech text-white">0 кг</div>
+          <div id="kpi-lw-cg" class="mt-1 text-[11px] font-mono-tech text-amber-400">ЦТ: 0.0% САХ</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Presets Bar -->
+    <section class="flex flex-wrap items-center gap-2 bg-slate-900/70 border border-slate-800 rounded-xl px-3.5 py-2.5">
+      <span class="text-xs font-medium text-slate-400 mr-1">Типовые загрузки:</span>
+      <button type="button" data-preset="bmd" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors">
+        3 × БМД (Техника)
+      </button>
+      <button type="button" data-preset="compartments" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-900/60 hover:bg-sky-800/70 text-sky-200 border border-sky-500/40 transition-colors">
+        Сборный груз (по отсекам)
+      </button>
+      <button type="button" data-preset="pallets" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors">
+        6 × Паллет ПАГ-7
+      </button>
+      <button type="button" data-preset="troops" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors">
+        Десант (126 чел.)
+      </button>
+      <button type="button" data-preset="ferry" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors">
+        Перегоночный (пустой)
+      </button>
+      <button type="button" data-preset="overload" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-950/50 hover:bg-rose-900/50 text-rose-300 border border-rose-500/30 transition-colors">
+        Тест: задняя центровка
+      </button>
+    </section>
+
+    <!-- Cargo Bay Visualizer (Interactive SVG) -->
+    <section class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <i data-lucide="ruler" class="w-4 h-4 text-sky-400"></i>
+            <span>Схема грузовой кабины (шп. № 18–56 основной пол 20,0 м · шп. № 56–67 рампа 4,5 м)</span>
+          </h2>
+          <p class="text-xs text-slate-400">Перетаскивайте грузы мышкой/пальцем вдоль кабины или используйте ползунки в списке ниже</p>
+        </div>
+        <div class="flex items-center gap-3 text-[11px] font-mono-tech">
+          <span class="inline-flex items-center gap-1.5 text-sky-300"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>ZFW</span>
+          <span class="inline-flex items-center gap-1.5 text-emerald-300"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>Взлет (TOW)</span>
+          <span class="inline-flex items-center gap-1.5 text-amber-300"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Посадка (LW)</span>
+        </div>
+      </div>
+
+      <div class="w-full overflow-x-auto pb-1">
+        <div class="min-w-[680px]">
+          <svg id="fuselage-svg" viewBox="0 0 1000 220" class="w-full h-auto select-none rounded-xl bg-slate-950 border border-slate-800/80"></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Workspace: Left (Aircraft & Cargo) | Right (Envelope Chart) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Left Column: Aircraft Parameters & Cargo Items -->
+      <div class="lg:col-span-7 space-y-4">
+        <!-- Empty Weight, Crew & Fuel -->
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-4">
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-sky-400"></i>
+            <span>Снаряжение самолета и заправка топливом</span>
+          </h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="input-empty-mass" class="block text-xs text-slate-400 mb-1">Масса пустого, кг</label>
+              <input id="input-empty-mass" type="number" min="80000" max="100000" step="100" value="89000" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm font-mono-tech text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label for="input-empty-cg" class="block text-xs text-slate-400 mb-1">Центровка пустого, % САХ</label>
+              <input id="input-empty-cg" type="number" min="15" max="45" step="0.1" value="28.0" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm font-mono-tech text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label for="input-crew-mass" class="block text-xs text-slate-400 mb-1">Экипаж (кабина, шп. 10), кг</label>
+              <input id="input-crew-mass" type="number" min="0" max="2000" step="10" value="630" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm font-mono-tech text-white focus:outline-none focus:border-sky-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <label for="slider-fuel-takeoff" class="text-slate-300 font-medium">Топливо на взлете (макс. 84 600 кг)</label>
+                <span id="label-fuel-takeoff" class="font-mono-tech text-sky-300 font-semibold">45 000 кг</span>
+              </div>
+              <input id="slider-fuel-takeoff" type="range" min="0" max="84600" step="500" value="45000" class="w-full" />
+              <div class="mt-1.5 flex items-center gap-2">
+                <input id="input-fuel-takeoff" type="number" min="0" max="84600" step="100" value="45000" class="w-28 px-2.5 py-1 rounded bg-slate-950 border border-slate-700 text-xs font-mono-tech text-white focus:outline-none focus:border-sky-500" />
+                <span class="text-[11px] text-slate-400">~<span id="fuel-takeoff-pct">53</span>% баков</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <label for="slider-fuel-burn" class="text-slate-300 font-medium">Расход топлива в полете</label>
+                <span id="label-fuel-burn" class="font-mono-tech text-amber-300 font-semibold">30 000 кг</span>
+              </div>
+              <input id="slider-fuel-burn" type="range" min="0" max="45000" step="500" value="30000" class="w-full" />
+              <div class="mt-1.5 flex items-center gap-2">
+                <input id="input-fuel-burn" type="number" min="0" max="84600" step="100" value="30000" class="w-28 px-2.5 py-1 rounded bg-slate-950 border border-slate-700 text-xs font-mono-tech text-white focus:outline-none focus:border-sky-500" />
+                <span class="text-[11px] text-slate-400">Остаток на посадке: <span id="fuel-landing-lbl" class="font-mono-tech text-slate-200">15 000 кг</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cargo List & Compartments -->
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+              <i data-lucide="package" class="w-4 h-4 text-sky-400"></i>
+              <span>Грузы и коммерческая нагрузка</span>
+              <span id="cargo-count-badge" class="px-2 py-0.5 text-[11px] font-mono-tech rounded-full bg-slate-800 text-slate-300">0</span>
+            </h2>
+            <div class="flex items-center gap-2">
+              <button id="btn-clear-compartments" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition-colors">
+                <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                <span>Очистить отсеки</span>
+              </button>
+              <button id="btn-add-cargo" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition-colors">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Добавить груз</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Mode Tabs -->
+          <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+            <button id="tab-compartments" type="button" class="flex-1 flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-sky-600 text-white">
+              <span>По отсекам (зонам)</span>
+              <span id="tab-comp-mass" class="px-1.5 py-0.5 rounded bg-slate-900/40 font-mono-tech text-[10px]">0 кг</span>
+            </button>
+            <button id="tab-items" type="button" class="flex-1 flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors text-slate-400 hover:text-white">
+              <span>Отдельные грузы (перетаскивание)</span>
+              <span id="tab-items-mass" class="px-1.5 py-0.5 rounded bg-slate-800 font-mono-tech text-[10px]">0 кг</span>
+            </button>
+          </div>
+
+          <!-- Compartments View -->
+          <div id="compartments-panel" class="space-y-1.5 max-h-[540px] overflow-y-auto pr-1"></div>
+
+          <!-- Individual Cargo Items View -->
+          <div id="cargo-list" class="hidden space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Right Column: Chart.js CG Envelope -->
+      <div class="lg:col-span-5 space-y-4">
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+                <i data-lucide="activity" class="w-4 h-4 text-sky-400"></i>
+                <span>График допустимых центровок</span>
+              </h2>
+              <p class="text-xs text-slate-400">Зависимость ППЦ / ПЗЦ (% САХ) от остатка топлива</p>
+            </div>
+            <span class="text-[11px] font-mono-tech text-slate-400">РЛЭ Ил-76МД</span>
+          </div>
+
+          <div class="relative h-80 w-full">
+            <canvas id="cg-chart"></canvas>
+          </div>
+
+          <!-- Detailed Limits Table -->
+          <div class="rounded-xl bg-slate-950 border border-slate-800 p-3 text-xs space-y-2">
+            <div class="font-semibold text-slate-300 flex items-center justify-between">
+              <span>Контрольные точки расчета</span>
+              <span class="font-mono-tech text-[11px] text-slate-400">Допуск [ППЦ .. ПЗЦ]</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-[11px] font-mono-tech border-t border-slate-800 pt-2">
+              <div>
+                <div class="text-slate-400">Без топлива</div>
+                <div id="det-zfw-cg" class="text-sky-300 font-semibold">—</div>
+                <div id="det-zfw-lim" class="text-slate-500">20.0–40.0%</div>
+              </div>
+              <div>
+                <div class="text-slate-400">На взлете</div>
+                <div id="det-tow-cg" class="text-emerald-300 font-semibold">—</div>
+                <div id="det-tow-lim" class="text-slate-500">—</div>
+              </div>
+              <div>
+                <div class="text-slate-400">На посадке</div>
+                <div id="det-lw-cg" class="text-amber-300 font-semibold">—</div>
+                <div id="det-lw-lim" class="text-slate-500">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reference Card -->
+        <div class="rounded-2xl bg-slate-900/70 border border-slate-800 p-4 text-xs text-slate-400 space-y-1.5">
+          <div class="font-semibold text-slate-200 flex items-center gap-1.5">
+            <i data-lucide="info" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span>Справочные данные Ил-76МД</span>
+          </div>
+          <div class="grid grid-cols-2 gap-x-4 gap-y-1 font-mono-tech text-[11px]">
+            <span>Длина фюзеляжа:</span><span class="text-slate-200">43,25 м (96 шп.)</span>
+            <span>Длина САХ / X₀:</span><span class="text-slate-200">6,345 м / 18,141 м</span>
+            <span>Кабина (без рампы):</span><span class="text-slate-200">шп. 18–56 (20,0 м)</span>
+            <span>Рампа / всего:</span><span class="text-slate-200">шп. 56–67 (24,5 м)</span>
+            <span>Ширина × Высота:</span><span class="text-slate-200">3,45 м × 3,40 м</span>
+            <span>Макс. нагрузка / МПМ:</span><span class="text-slate-200">48 000 кг / 151 500 кг</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Manifest Modal (also serves as print sheet) -->
+  <div id="manifest-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 no-print">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="file-text" class="w-4 h-4 text-sky-400"></i>
+          <span>Сводная загрузочная ведомость Ил-76МД</span>
+        </h3>
+        <button id="btn-close-manifest" type="button" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="manifest-body" class="p-5 overflow-y-auto text-xs space-y-4 font-mono-tech text-slate-200"></div>
+      <div class="px-5 py-3 border-t border-slate-800 flex items-center justify-end gap-2">
+        <button id="btn-copy-manifest" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
+          Копировать текст
+        </button>
+        <button id="btn-print-manifest" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white">
+          Печать / PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Print-only Container -->
+  <div id="print-area" class="hidden print-only p-8 text-xs font-mono-tech"></div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white shadow-lg"></div>
+
+  <script>
+    // =========================================================================
+    // Ил-76МД — Инженерные константы и кривые РЛЭ
+    // =========================================================================
+    const AIRCRAFT = {
+      macLength: 6.345,       // м (САХ)
+      macLeadEdge: 18.141,    // м от носа фюзеляжа (X0)
+      maxTakeoffConcrete: 190000, // кг (ИВПП)
+      maxTakeoffUnpaved: 152000,  // кг (ГВПП)
+      maxLanding: 151500,     // кг (МПМ)
+      maxPayload: 48000,      // кг
+      maxFuel: 84600,         // кг
+      cabinStartFrame: 18,
+      cabinMainEndFrame: 56,
+      cabinRampEndFrame: 67,
+      crewFrame: 10
+    };
+
+    // Таблица допустимых центровок в зависимости от остатка топлива (т)
+    // Источник: Аэродинамика Ил-76 (Рис. 5.1)
+    const CG_ENVELOPE_TABLE = [
+      { fuelT: 0.0,  pp: 20.0, pz: 40.0 },
+      { fuelT: 10.0, pp: 22.0, pz: 40.0 },
+      { fuelT: 20.0, pp: 22.3, pz: 39.5 },
+      { fuelT: 30.0, pp: 22.6, pz: 39.0 },
+      { fuelT: 40.0, pp: 22.9, pz: 38.5 },
+      { fuelT: 50.0, pp: 22.9, pz: 38.0 },
+      { fuelT: 60.0, pp: 22.9, pz: 36.4 },
+      { fuelT: 70.0, pp: 22.9, pz: 35.2 },
+      { fuelT: 80.0, pp: 22.9, pz: 33.7 },
+      { fuelT: 84.6, pp: 22.9, pz: 33.0 }
+    ];
+
+    // Перевод номера шпангоута в координату X (метры от передней точки фюзеляжа)
+    function frameToMeters(frame) {
+      if (frame <= 18) {
+        return 10.50 - (18 - frame) * 0.55;
+      }
+      if (frame <= 56) {
+        return 10.50 + (frame - 18) * (20.0 / 38.0);
+      }
+      return 30.50 + (frame - 56) * (4.5 / 11.0);
+    }
+
+    function metersToFrame(x) {
+      if (x <= 10.50) {
+        return 18 - (10.50 - x) / 0.55;
+      }
+      if (x <= 30.50) {
+        return 18 + (x - 10.50) * (38.0 / 20.0);
+      }
+      return 56 + (x - 30.50) * (11.0 / 4.5);
+    }
+
+    function metersToMacPct(x) {
+      return ((x - AIRCRAFT.macLeadEdge) / AIRCRAFT.macLength) * 100.0;
+    }
+
+    function macPctToMeters(pct) {
+      return AIRCRAFT.macLeadEdge + (pct / 100.0) * AIRCRAFT.macLength;
+    }
+
+    // Модель положения центра тяжести топлива в зависимости от остатка (стреловидное крыло)
+    function getFuelCgPct(fuelKg) {
+      const t = Math.max(0, Math.min(84.6, fuelKg / 1000));
+      // В корневых баках (~до 30 т) ЦТ топлива ~25.5% САХ; при заполнении кессон-баков к 84.6 т сдвигается вперед к ~19.5% САХ
+      if (t <= 30) {
+        return 25.5 - (t / 30) * 1.2;
+      }
+      return 24.3 - ((t - 30) / 54.6) * 4.8;
+    }
+
+    // Линейная интерполяция допустимых границ ППЦ и ПЗЦ по остатку топлива
+    function getAllowedCgBounds(fuelKg) {
+      const t = Math.max(0, Math.min(84.6, fuelKg / 1000));
+      for (let i = 0; i < CG_ENVELOPE_TABLE.length - 1; i++) {
+        const a = CG_ENVELOPE_TABLE[i];
+        const b = CG_ENVELOPE_TABLE[i + 1];
+        if (t >= a.fuelT && t <= b.fuelT) {
+          const ratio = (t - a.fuelT) / (b.fuelT - a.fuelT);
+          return {
+            pp: a.pp + ratio * (b.pp - a.pp),
+            pz: a.pz + ratio * (b.pz - a.pz)
+          };
+        }
+      }
+      const last = CG_ENVELOPE_TABLE[CG_ENVELOPE_TABLE.length - 1];
+      return { pp: last.pp, pz: last.pz };
+    }
+
+    // =========================================================================
+    // Состояние приложения
+    // =========================================================================
+    const CATEGORY_META = {
+      vehicle: { label: 'Техника', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.22)' },
+      pallet:  { label: 'Паллета / Контейнер', color: '#34d399', bg: 'rgba(52, 211, 153, 0.22)' },
+      troops:  { label: 'Личный состав', color: '#fbbf24', bg: 'rgba(251, 191, 36, 0.22)' },
+      special: { label: 'Спецгруз', color: '#c084fc', bg: 'rgba(192, 132, 252, 0.22)' }
+    };
+
+    const DEFAULT_COMPARTMENTS = (() => {
+      const list = [];
+      const totalFrames = 56 - 18; // 38 шпангоутов (20,0 м)
+      const step = totalFrames / 15;
+      const sampleMasses = [1800, 2200, 2600, 3000, 3200, 3500, 3800, 4000, 3600, 3200, 2800, 2400, 2000, 1600, 1200];
+      for (let i = 0; i < 15; i++) {
+        const sf = 18 + i * step;
+        const ef = 18 + (i + 1) * step;
+        const cf = (sf + ef) / 2;
+        list.push({
+          id: `c${i + 1}`,
+          shortLabel: `${i + 1}`,
+          name: `Отсек ${i + 1}`,
+          frames: `шп. ${sf.toFixed(1)}–${ef.toFixed(1)}`,
+          startFrame: sf,
+          endFrame: ef,
+          centerFrame: cf,
+          maxKg: 8000,
+          underfloor: false,
+          mass: sampleMasses[i],
+          note: ''
+        });
+      }
+      list.push({
+        id: 'ramp',
+        shortLabel: 'РАМПА',
+        name: 'Рампа',
+        frames: 'шп. 56–67',
+        startFrame: 56,
+        endFrame: 67,
+        centerFrame: 61.5,
+        maxKg: 2000,
+        underfloor: false,
+        mass: 1500,
+        note: 'Макс. 2 000 кг'
+      });
+      return list;
+    })();
+
+    let state = {
+      activeTab: 'compartments', // 'compartments' | 'items'
+      runwayType: 'concrete', // 'concrete' | 'unpaved'
+      emptyMass: 89000,
+      emptyCgPct: 28.0,
+      crewMass: 630,
+      fuelTakeoff: 45000,
+      fuelBurn: 30000,
+      nextId: 10,
+      selectedCargoId: null,
+      compartments: DEFAULT_COMPARTMENTS.map(c => ({ ...c })),
+      cargos: []
+    };
+
+    const PRESETS = {
+      compartments: {
+        fuelTakeoff: 48000,
+        fuelBurn: 32000,
+        activeTab: 'compartments',
+        compMasses: { c1: 1800, c2: 2200, c3: 2600, c4: 3000, c5: 3200, c6: 3500, c7: 3800, c8: 4000, c9: 3600, c10: 3200, c11: 2800, c12: 2400, c13: 2000, c14: 1600, c15: 1200, ramp: 1500 },
+        cargos: []
+      },
+      bmd: {
+        fuelTakeoff: 45000,
+        fuelBurn: 30000,
+        cargos: [
+          { name: 'БМД-4М №1', mass: 13600, frame: 25.0, lengthM: 6.1, category: 'vehicle' },
+          { name: 'БМД-4М №2', mass: 13600, frame: 38.0, lengthM: 6.1, category: 'vehicle' },
+          { name: 'БМД-4М №3', mass: 13600, frame: 51.0, lengthM: 6.1, category: 'vehicle' }
+        ]
+      },
+      pallets: {
+        fuelTakeoff: 58000,
+        fuelBurn: 42000,
+        cargos: [
+          { name: 'Паллета ПАГ-7 №1', mass: 6200, frame: 22.0, lengthM: 2.5, category: 'pallet' },
+          { name: 'Паллета ПАГ-7 №2', mass: 6800, frame: 28.0, lengthM: 2.5, category: 'pallet' },
+          { name: 'Паллета ПАГ-7 №3', mass: 7400, frame: 34.0, lengthM: 2.5, category: 'pallet' },
+          { name: 'Паллета ПАГ-7 №4', mass: 7400, frame: 40.0, lengthM: 2.5, category: 'pallet' },
+          { name: 'Паллета ПАГ-7 №5', mass: 6500, frame: 46.0, lengthM: 2.5, category: 'pallet' },
+          { name: 'Паллета ПАГ-7 №6', mass: 5100, frame: 52.0, lengthM: 2.5, category: 'pallet' }
+        ]
+      },
+      troops: {
+        fuelTakeoff: 52000,
+        fuelBurn: 35000,
+        cargos: [
+          { name: 'Десант: носовая группа (42 чел.)', mass: 4200, frame: 24.0, lengthM: 6.0, category: 'troops' },
+          { name: 'Десант: средняя группа (42 чел.)', mass: 4200, frame: 37.0, lengthM: 6.0, category: 'troops' },
+          { name: 'Десант: хвостовая группа (42 чел.)', mass: 4200, frame: 50.0, lengthM: 6.0, category: 'troops' }
+        ]
+      },
+      ferry: {
+        fuelTakeoff: 65000,
+        fuelBurn: 48000,
+        cargos: []
+      },
+      overload: {
+        fuelTakeoff: 40000,
+        fuelBurn: 25000,
+        cargos: [
+          { name: 'Тяжелый груз (хвост)', mass: 26000, frame: 53.0, lengthM: 4.5, category: 'special' },
+          { name: 'Контейнер на рампе', mass: 12000, frame: 62.0, lengthM: 3.0, category: 'pallet' }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // Расчетное ядро
+    // =========================================================================
+    function computeBalance() {
+      const emptyX = macPctToMeters(state.emptyCgPct);
+      const crewX = frameToMeters(AIRCRAFT.crewFrame);
+
+      let baseMass = state.emptyMass + state.crewMass;
+      let baseMoment = state.emptyMass * emptyX + state.crewMass * crewX;
+
+      let compMass = 0;
+      let itemsMass = 0;
+      let payloadMass = 0;
+      let payloadMoment = 0;
+      for (const comp of state.compartments) {
+        const m = Math.max(0, Number(comp.mass) || 0);
+        const x = frameToMeters(comp.centerFrame);
+        compMass += m;
+        payloadMass += m;
+        payloadMoment += m * x;
+      }
+      for (const c of state.cargos) {
+        const m = Math.max(0, Number(c.mass) || 0);
+        const x = frameToMeters(Number(c.frame) || 35);
+        itemsMass += m;
+        payloadMass += m;
+        payloadMoment += m * x;
+      }
+
+      const zfwMass = baseMass + payloadMass;
+      const zfwX = zfwMass > 0 ? (baseMoment + payloadMoment) / zfwMass : emptyX;
+      const zfwCgPct = metersToMacPct(zfwX);
+
+      const fuelTakeoff = Math.max(0, Math.min(AIRCRAFT.maxFuel, state.fuelTakeoff));
+      const fuelBurn = Math.max(0, Math.min(fuelTakeoff, state.fuelBurn));
+      const fuelLanding = fuelTakeoff - fuelBurn;
+
+      const fuelTakeoffX = macPctToMeters(getFuelCgPct(fuelTakeoff));
+      const towMass = zfwMass + fuelTakeoff;
+      const towX = towMass > 0 ? (zfwMass * zfwX + fuelTakeoff * fuelTakeoffX) / towMass : zfwX;
+      const towCgPct = metersToMacPct(towX);
+
+      const fuelLandingX = macPctToMeters(getFuelCgPct(fuelLanding));
+      const lwMass = zfwMass + fuelLanding;
+      const lwX = lwMass > 0 ? (zfwMass * zfwX + fuelLanding * fuelLandingX) / lwMass : zfwX;
+      const lwCgPct = metersToMacPct(lwX);
+
+      const zfwBounds = getAllowedCgBounds(0);
+      const towBounds = getAllowedCgBounds(fuelTakeoff);
+      const lwBounds = getAllowedCgBounds(fuelLanding);
+
+      const maxTow = state.runwayType === 'concrete' ? AIRCRAFT.maxTakeoffConcrete : AIRCRAFT.maxTakeoffUnpaved;
+
+      // Проверка ограничений
+      const warnings = [];
+      const rampComp = state.compartments.find(c => c.id === 'ramp');
+      if (rampComp && rampComp.mass > rampComp.maxKg) {
+        warnings.push(`Превышен макс. вес на рампу (${fmtKg(rampComp.mass)} > ${fmtKg(rampComp.maxKg)}).`);
+      }
+      if (payloadMass > AIRCRAFT.maxPayload) {
+        warnings.push(`Превышена макс. полезная нагрузка (${fmtKg(payloadMass)} > ${fmtKg(AIRCRAFT.maxPayload)}).`);
+      }
+      if (towMass > maxTow) {
+        warnings.push(`Превышена макс. взлетная масса для ${state.runwayType === 'concrete' ? 'ИВПП' : 'ГВПП'} (${fmtKg(towMass)} > ${fmtKg(maxTow)}).`);
+      }
+      if (lwMass > AIRCRAFT.maxLanding) {
+        warnings.push(`Превышена макс. посадочная масса (${fmtKg(lwMass)} > ${fmtKg(AIRCRAFT.maxLanding)}).`);
+      }
+      if (zfwCgPct < zfwBounds.pp || zfwCgPct > zfwBounds.pz) {
+        warnings.push(`Центровка без топлива (${zfwCgPct.toFixed(1)}%) вне допуска [${zfwBounds.pp.toFixed(1)}–${zfwBounds.pz.toFixed(1)}%].`);
+      }
+      if (towCgPct < towBounds.pp || towCgPct > towBounds.pz) {
+        warnings.push(`Взлетная центровка (${towCgPct.toFixed(1)}%) вне допуска [${towBounds.pp.toFixed(1)}–${towBounds.pz.toFixed(1)}%].`);
+      }
+      if (lwCgPct < lwBounds.pp || lwCgPct > lwBounds.pz) {
+        warnings.push(`Посадочная центровка (${lwCgPct.toFixed(1)}%) вне допуска [${lwBounds.pp.toFixed(1)}–${lwBounds.pz.toFixed(1)}%].`);
+      }
+
+      // Траектория выработки топлива (6 промежуточных точек)
+      const trajectory = [];
+      for (let i = 0; i <= 6; i++) {
+        const f = fuelTakeoff - (fuelBurn * i) / 6;
+        const fx = macPctToMeters(getFuelCgPct(f));
+        const m = zfwMass + f;
+        const x = m > 0 ? (zfwMass * zfwX + f * fx) / m : zfwX;
+        trajectory.push({ x: metersToMacPct(x), y: f / 1000 });
+      }
+
+      return {
+        compMass,
+        itemsMass,
+        payloadMass,
+        zfwMass, zfwCgPct, zfwBounds,
+        towMass, towCgPct, towBounds, maxTow,
+        lwMass, lwCgPct, lwBounds,
+        fuelTakeoff, fuelBurn, fuelLanding,
+        warnings,
+        isValid: warnings.length === 0,
+        trajectory
+      };
+    }
+
+    function fmtKg(val) {
+      return Math.round(val).toLocaleString('ru-RU') + ' кг';
+    }
+
+    // =========================================================================
+    // Визуализация грузовой кабины (SVG)
+    // =========================================================================
+    function renderFuselageSvg(calc) {
+      const svg = document.getElementById('fuselage-svg');
+      const ns = 'http://www.w3.org/2000/svg';
+      svg.innerHTML = '';
+
+      // Область отображения: X от 4.0 м (шп. 6) до 37.5 м (шп. 72)
+      const minX = 4.0;
+      const maxX = 37.5;
+      const padL = 40;
+      const padR = 30;
+      const width = 1000 - padL - padR;
+
+      const xToSvg = (m) => padL + ((m - minX) / (maxX - minX)) * width;
+      const svgToX = (px) => minX + ((px - padL) / width) * (maxX - minX);
+
+      const el = (tag, attrs = {}, text = null) => {
+        const node = document.createElementNS(ns, tag);
+        for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+        if (text !== null) node.textContent = text;
+        return node;
+      };
+
+      // Силуэт фюзеляжа Ил-76МД (упрощенный инженерный контур)
+      const noseX = xToSvg(0.5);
+      const cabStart = xToSvg(frameToMeters(18));
+      const cabMainEnd = xToSvg(frameToMeters(56));
+      const cabRampEnd = xToSvg(frameToMeters(67));
+      const tailX = xToSvg(37.2);
+
+      // Контур фюзеляжа
+      svg.appendChild(el('path', {
+        d: `M ${xToSvg(4.5)},125 Q ${xToSvg(5.2)},70 ${xToSvg(10.5)},65 L ${cabRampEnd},65 L ${tailX},80 L ${tailX},135 L ${cabRampEnd},145 L ${xToSvg(6.0)},145 Q ${xToSvg(4.5)},145 ${xToSvg(4.5)},125 Z`,
+        fill: '#0f172a',
+        stroke: '#334155',
+        'stroke-width': '1.5'
+      }));
+
+      // Пол грузовой кабины (шп. 18-56) и рампа (шп. 56-67)
+      svg.appendChild(el('rect', {
+        x: cabStart, y: 80, width: cabMainEnd - cabStart, height: 60,
+        fill: '#1e293b', stroke: '#475569', 'stroke-width': '1'
+      }));
+      svg.appendChild(el('rect', {
+        x: cabMainEnd, y: 80, width: cabRampEnd - cabMainEnd, height: 60,
+        fill: '#172554', 'fill-opacity': '0.45', stroke: '#3b82f6', 'stroke-opacity': '0.5', 'stroke-dasharray': '4 3'
+      }));
+
+      // Сетка 15 отсеков (шп. 18-56) и Рампы (шп. 56-67)
+      for (const comp of state.compartments) {
+        if (comp.underfloor) continue;
+        const x1 = xToSvg(frameToMeters(comp.startFrame));
+        const x2 = xToSvg(frameToMeters(comp.endFrame));
+        const hasMass = comp.mass > 0;
+        const overMax = comp.mass > comp.maxKg;
+        if (hasMass) {
+          svg.appendChild(el('rect', {
+            x: x1 + 0.5, y: 81, width: Math.max(2, x2 - x1 - 1), height: 58,
+            fill: overMax ? '#f43f5e' : (comp.id === 'ramp' ? '#3b82f6' : '#0ea5e9'),
+            'fill-opacity': overMax ? 0.35 : Math.min(0.45, 0.14 + (comp.mass / 8000) * 0.31)
+          }));
+        }
+        svg.appendChild(el('line', {
+          x1: x2, y1: 80, x2: x2, y2: 140,
+          stroke: '#475569', 'stroke-width': '1', 'stroke-dasharray': '2 2'
+        }));
+        const cx = (x1 + x2) / 2;
+        svg.appendChild(el('text', {
+          x: cx, y: 93, fill: hasMass ? '#e2e8f0' : '#64748b',
+          'font-size': '8.5', 'font-weight': hasMass ? '700' : '400', 'text-anchor': 'middle', 'font-family': 'JetBrains Mono'
+        }, comp.shortLabel || comp.name));
+        if (hasMass) {
+          svg.appendChild(el('text', {
+            x: cx, y: 132, fill: overMax ? '#fda4af' : '#38bdf8', 'font-size': '8', 'font-weight': '700', 'text-anchor': 'middle', 'font-family': 'JetBrains Mono'
+          }, `${(comp.mass / 1000).toFixed(1)}`));
+        }
+      }
+
+      // Подпольные багажники
+      for (const comp of state.compartments) {
+        if (!comp.underfloor || comp.mass <= 0) continue;
+        const x1 = xToSvg(frameToMeters(comp.startFrame));
+        const x2 = xToSvg(frameToMeters(comp.endFrame));
+        svg.appendChild(el('rect', {
+          x: x1, y: 140, width: Math.max(4, x2 - x1), height: 7, rx: 2,
+          fill: '#fbbf24', 'fill-opacity': '0.55'
+        }));
+      }
+
+      // Подписи зон
+      svg.appendChild(el('text', { x: (cabStart + cabMainEnd) / 2, y: 74, fill: '#94a3b8', 'font-size': '10', 'text-anchor': 'middle', 'font-family': 'JetBrains Mono' }, 'ГРУЗОВАЯ КАБИНА (20,0 м · шп. 18–56)'));
+      svg.appendChild(el('text', { x: (cabMainEnd + cabRampEnd) / 2, y: 74, fill: '#60a5fa', 'font-size': '10', 'text-anchor': 'middle', 'font-family': 'JetBrains Mono' }, 'РАМПА (4,5 м)'));
+
+      // Полоса САХ (0% - 100%)
+      const mac0 = xToSvg(AIRCRAFT.macLeadEdge);
+      const mac100 = xToSvg(AIRCRAFT.macLeadEdge + AIRCRAFT.macLength);
+      const ppX = xToSvg(macPctToMeters(calc.towBounds.pp));
+      const pzX = xToSvg(macPctToMeters(calc.towBounds.pz));
+
+      svg.appendChild(el('rect', {
+        x: mac0, y: 24, width: mac100 - mac0, height: 14, rx: 3,
+        fill: '#1e293b', stroke: '#475569'
+      }));
+      svg.appendChild(el('rect', {
+        x: ppX, y: 24, width: Math.max(2, pzX - ppX), height: 14, rx: 2,
+        fill: '#10b981', 'fill-opacity': '0.35', stroke: '#10b981'
+      }));
+      svg.appendChild(el('text', { x: mac0 - 4, y: 34, fill: '#94a3b8', 'font-size': '9', 'text-anchor': 'end', 'font-family': 'JetBrains Mono' }, '0% САХ'));
+      svg.appendChild(el('text', { x: mac100 + 4, y: 34, fill: '#94a3b8', 'font-size': '9', 'text-anchor': 'start', 'font-family': 'JetBrains Mono' }, '100%'));
+      svg.appendChild(el('text', { x: (ppX + pzX) / 2, y: 18, fill: '#34d399', 'font-size': '10', 'text-anchor': 'middle', 'font-family': 'JetBrains Mono' }, `Допуск взлета: ${calc.towBounds.pp.toFixed(1)}–${calc.towBounds.pz.toFixed(1)}%`));
+
+      // Шкала шпангоутов внизу
+      const ticks = [18, 22, 26, 30, 34, 38, 42, 46, 50, 56, 62, 67];
+      for (const f of ticks) {
+        const tx = xToSvg(frameToMeters(f));
+        svg.appendChild(el('line', { x1: tx, y1: 142, x2: tx, y2: 150, stroke: '#64748b', 'stroke-width': '1' }));
+        svg.appendChild(el('text', { x: tx, y: 162, fill: '#94a3b8', 'font-size': '10', 'text-anchor': 'middle', 'font-family': 'JetBrains Mono' }, `${f}`));
+      }
+      svg.appendChild(el('text', { x: padL, y: 180, fill: '#64748b', 'font-size': '10', 'font-family': 'JetBrains Mono' }, 'Шпангоуты №'));
+
+      // Грузы (интерактивные блоки)
+      for (const c of state.cargos) {
+        const meta = CATEGORY_META[c.category] || CATEGORY_META.special;
+        const cx = xToSvg(frameToMeters(c.frame));
+        const halfW = Math.max(14, ((c.lengthM || 3) / (maxX - minX)) * width * 0.5);
+        const g = el('g', {
+          class: 'cargo-block cursor-ew-resize',
+          'data-id': c.id
+        });
+        g.appendChild(el('rect', {
+          x: cx - halfW, y: 88, width: halfW * 2, height: 44, rx: 5,
+          fill: meta.bg, stroke: meta.color, 'stroke-width': state.selectedCargoId === c.id ? '2.5' : '1.5'
+        }));
+        g.appendChild(el('circle', { cx, cy: 110, r: 3.5, fill: meta.color }));
+        g.appendChild(el('text', {
+          x: cx, y: 102, fill: '#f8fafc', 'font-size': '10', 'font-weight': '600', 'text-anchor': 'middle'
+        }, c.name.length > 16 ? c.name.slice(0, 15) + '…' : c.name));
+        g.appendChild(el('text', {
+          x: cx, y: 125, fill: meta.color, 'font-size': '9.5', 'text-anchor': 'middle', 'font-family': 'JetBrains Mono'
+        }, `${(c.mass / 1000).toFixed(1)} т · шп.${c.frame.toFixed(0)}`));
+
+        // Drag handler
+        g.addEventListener('pointerdown', (ev) => {
+          ev.preventDefault();
+          state.selectedCargoId = c.id;
+          const rect = svg.getBoundingClientRect();
+          const scale = 1000 / rect.width;
+
+          const onMove = (moveEv) => {
+            const svgX = (moveEv.clientX - rect.left) * scale;
+            const meters = svgToX(svgX);
+            let newFrame = metersToFrame(meters);
+            newFrame = Math.max(18, Math.min(66, Math.round(newFrame * 2) / 2));
+            c.frame = newFrame;
+            updateAll(false); // без пересоздания всего DOM списка грузов, чтобы не сбить фокус, но SVG обновится
+          };
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            updateAll(true);
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+
+        svg.appendChild(g);
+      }
+
+      // Маркеры центровок (ZFW, TOW, LW)
+      const markers = [
+        { pct: calc.zfwCgPct, color: '#38bdf8', label: `ZFW ${calc.zfwCgPct.toFixed(1)}%`, y: 52 },
+        { pct: calc.towCgPct, color: '#34d399', label: `TOW ${calc.towCgPct.toFixed(1)}%`, y: 196 },
+        { pct: calc.lwCgPct,  color: '#fbbf24', label: `LW ${calc.lwCgPct.toFixed(1)}%`,  y: 210 }
+      ];
+      for (const m of markers) {
+        const mx = xToSvg(macPctToMeters(m.pct));
+        svg.appendChild(el('line', {
+          x1: mx, y1: 38, x2: mx, y2: 145,
+          stroke: m.color, 'stroke-width': '1.5', 'stroke-dasharray': '3 2'
+        }));
+        svg.appendChild(el('circle', { cx: mx, cy: 31, r: 4, fill: m.color }));
+        svg.appendChild(el('text', {
+          x: mx, y: m.y, fill: m.color, 'font-size': '10', 'font-weight': '700', 'text-anchor': 'middle', 'font-family': 'JetBrains Mono'
+        }, m.label));
+      }
+    }
+
+    // =========================================================================
+    // График допустимых центровок (Chart.js)
+    // =========================================================================
+    let cgChart = null;
+    function renderChart(calc) {
+      const ctx = document.getElementById('cg-chart').getContext('2d');
+
+      const ppLine = CG_ENVELOPE_TABLE.map(r => ({ x: r.pp, y: r.fuelT }));
+      const pzLine = CG_ENVELOPE_TABLE.map(r => ({ x: r.pz, y: r.fuelT }));
+      const envelopePoly = [
+        ...ppLine,
+        ...[...pzLine].reverse(),
+        ppLine[0]
+      ];
+
+      const datasets = [
+        {
+          label: 'Допустимая зона (РЛЭ)',
+          data: envelopePoly,
+          borderColor: 'rgba(16, 185, 129, 0.9)',
+          backgroundColor: 'rgba(16, 185, 129, 0.16)',
+          borderWidth: 2,
+          fill: true,
+          showLine: true,
+          pointRadius: 0,
+          tension: 0
+        },
+        {
+          label: 'Выработка топлива',
+          data: calc.trajectory,
+          borderColor: '#38bdf8',
+          borderWidth: 2,
+          borderDash: [5, 4],
+          showLine: true,
+          pointRadius: 2,
+          pointBackgroundColor: '#38bdf8'
+        },
+        {
+          label: 'Взлет (TOW)',
+          data: [{ x: calc.towCgPct, y: calc.fuelTakeoff / 1000 }],
+          backgroundColor: '#34d399',
+          borderColor: '#ffffff',
+          borderWidth: 2,
+          pointRadius: 7,
+          pointHoverRadius: 9
+        },
+        {
+          label: 'Посадка (LW)',
+          data: [{ x: calc.lwCgPct, y: calc.fuelLanding / 1000 }],
+          backgroundColor: '#fbbf24',
+          borderColor: '#ffffff',
+          borderWidth: 2,
+          pointRadius: 7,
+          pointHoverRadius: 9
+        },
+        {
+          label: 'Без топлива (ZFW)',
+          data: [{ x: calc.zfwCgPct, y: 0 }],
+          backgroundColor: '#38bdf8',
+          borderColor: '#ffffff',
+          borderWidth: 2,
+          pointRadius: 6,
+          pointHoverRadius: 8
+        }
+      ];
+
+      if (cgChart) {
+        cgChart.data.datasets = datasets;
+        cgChart.update('none');
+        return;
+      }
+
+      cgChart = new Chart(ctx, {
+        type: 'scatter',
+        data: { datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                color: '#cbd5e1',
+                font: { size: 11, family: 'Inter' },
+                boxWidth: 10,
+                usePointStyle: true
+              }
+            },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              borderColor: '#334155',
+              borderWidth: 1,
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.x.toFixed(1)}% САХ при ${ctx.parsed.y.toFixed(1)} т топлива`
+              }
+            }
+          },
+          scales: {
+            x: {
+              min: 15,
+              max: 45,
+              title: { display: true, text: 'Центровка (% САХ)', color: '#94a3b8', font: { size: 11 } },
+              grid: { color: 'rgba(148, 163, 184, 0.12)' },
+              ticks: { color: '#94a3b8', stepSize: 5, font: { family: 'JetBrains Mono', size: 10 } }
+            },
+            y: {
+              min: 0,
+              max: 90,
+              title: { display: true, text: 'Остаток топлива (т)', color: '#94a3b8', font: { size: 11 } },
+              grid: { color: 'rgba(148, 163, 184, 0.12)' },
+              ticks: { color: '#94a3b8', stepSize: 15, font: { family: 'JetBrains Mono', size: 10 } }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // Рендер списка отсеков и грузов
+    // =========================================================================
+    function renderCompartments() {
+      const panel = document.getElementById('compartments-panel');
+      panel.innerHTML = '';
+
+      for (const comp of state.compartments) {
+        const overMax = comp.mass > comp.maxKg;
+        const row = document.createElement('div');
+        row.className = `rounded-xl bg-slate-950 border ${overMax ? 'border-rose-500/60' : (comp.mass > 0 ? 'border-sky-500/30' : 'border-slate-800')} p-2 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center`;
+        row.innerHTML = `
+          <div class="sm:col-span-4">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full ${comp.mass > 0 ? 'bg-sky-400' : 'bg-slate-600'}"></span>
+              <span class="text-xs font-semibold text-white">${escapeHtml(comp.name)}</span>
+            </div>
+            <div class="text-[10px] font-mono-tech text-slate-400 pl-3.5">${escapeHtml(comp.frames)} · до ${fmtKg(comp.maxKg)}</div>
+          </div>
+          <div class="sm:col-span-4">
+            <input type="text" data-cfield="note" placeholder="Характер груза..." value="${escapeHtml(comp.note)}" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-sky-500" />
+          </div>
+          <div class="sm:col-span-4 flex items-center gap-1.5">
+            <input type="number" data-cfield="mass" min="0" max="48000" step="100" value="${comp.mass}" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border ${overMax ? 'border-rose-500 text-rose-300' : 'border-slate-700 text-white'} text-xs font-mono-tech focus:outline-none focus:border-sky-500" />
+            <button type="button" data-add="500" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-mono-tech text-slate-300 shrink-0">+0.5т</button>
+            <button type="button" data-add="0" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900/50 text-[11px] font-mono-tech text-slate-400 hover:text-rose-300 shrink-0" title="Сбросить">0</button>
+          </div>
+        `;
+
+        const massInput = row.querySelector('[data-cfield="mass"]');
+        const noteInput = row.querySelector('[data-cfield="note"]');
+
+        noteInput.addEventListener('input', (e) => {
+          comp.note = e.target.value;
+        });
+        massInput.addEventListener('input', (e) => {
+          comp.mass = Math.max(0, Number(e.target.value) || 0);
+          const isOver = comp.mass > comp.maxKg;
+          row.className = `rounded-xl bg-slate-950 border ${isOver ? 'border-rose-500/60' : (comp.mass > 0 ? 'border-sky-500/30' : 'border-slate-800')} p-2 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center`;
+          massInput.className = `w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border ${isOver ? 'border-rose-500 text-rose-300' : 'border-slate-700 text-white'} text-xs font-mono-tech focus:outline-none focus:border-sky-500`;
+          updateAll(false);
+        });
+        row.querySelector('[data-add="500"]').addEventListener('click', () => {
+          comp.mass = (Number(comp.mass) || 0) + 500;
+          massInput.value = comp.mass;
+          updateAll(false);
+        });
+        row.querySelector('[data-add="0"]').addEventListener('click', () => {
+          comp.mass = 0;
+          massInput.value = 0;
+          updateAll(false);
+        });
+
+        panel.appendChild(row);
+      }
+    }
+
+    function renderCargoList() {
+      const container = document.getElementById('cargo-list');
+
+
+      if (state.cargos.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-xl border border-dashed border-slate-700 p-6 text-center text-xs text-slate-400">
+            Грузовая кабина пуста. Нажмите «Добавить груз» или выберите типовую загрузку выше.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = '';
+      for (const c of state.cargos) {
+        const meta = CATEGORY_META[c.category] || CATEGORY_META.special;
+        const row = document.createElement('div');
+        row.className = 'rounded-xl bg-slate-950 border border-slate-800 p-3 space-y-2.5';
+        row.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-1 min-w-[180px]">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${meta.color}"></span>
+              <input type="text" data-field="name" value="${escapeHtml(c.name)}" class="w-full bg-transparent text-xs font-semibold text-white border-b border-transparent focus:border-sky-500 focus:outline-none py-0.5" />
+            </div>
+            <div class="flex items-center gap-2">
+              <select data-field="category" class="bg-slate-900 border border-slate-700 rounded-md px-2 py-1 text-[11px] text-slate-200 focus:outline-none focus:border-sky-500">
+                <option value="vehicle" ${c.category === 'vehicle' ? 'selected' : ''}>Техника</option>
+                <option value="pallet" ${c.category === 'pallet' ? 'selected' : ''}>Паллета</option>
+                <option value="troops" ${c.category === 'troops' ? 'selected' : ''}>Десант</option>
+                <option value="special" ${c.category === 'special' ? 'selected' : ''}>Спецгруз</option>
+              </select>
+              <button type="button" class="btn-remove-cargo text-slate-500 hover:text-rose-400 p-1 rounded transition-colors" title="Удалить груз">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+            <div class="sm:col-span-4">
+              <label class="block text-[10px] text-slate-400 mb-0.5">Масса, кг</label>
+              <input type="number" data-field="mass" min="0" max="48000" step="100" value="${c.mass}" class="w-full px-2.5 py-1 rounded bg-slate-900 border border-slate-700 text-xs font-mono-tech text-white focus:outline-none focus:border-sky-500" />
+            </div>
+            <div class="sm:col-span-6">
+              <div class="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                <span>Позиция (шпангоут)</span>
+                <span class="font-mono-tech text-sky-300 font-semibold" data-lbl="frame">шп. ${c.frame.toFixed(1)} (${(frameToMeters(c.frame) - 10.5).toFixed(1)} м от шп.18)</span>
+              </div>
+              <input type="range" data-field="frame" min="18" max="66" step="0.5" value="${c.frame}" class="w-full" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[10px] text-slate-400 mb-0.5">Длина, м</label>
+              <input type="number" data-field="lengthM" min="0.5" max="20" step="0.5" value="${c.lengthM}" class="w-full px-2 py-1 rounded bg-slate-900 border border-slate-700 text-xs font-mono-tech text-white focus:outline-none focus:border-sky-500" />
+            </div>
+          </div>
+        `;
+
+        row.querySelector('[data-field="name"]').addEventListener('input', (e) => {
+          c.name = e.target.value;
+          updateAll(false);
+        });
+        row.querySelector('[data-field="category"]').addEventListener('change', (e) => {
+          c.category = e.target.value;
+          updateAll(true);
+        });
+        row.querySelector('[data-field="mass"]').addEventListener('input', (e) => {
+          c.mass = Math.max(0, Number(e.target.value) || 0);
+          updateAll(false);
+        });
+        row.querySelector('[data-field="frame"]').addEventListener('input', (e) => {
+          c.frame = Number(e.target.value);
+          row.querySelector('[data-lbl="frame"]').textContent = `шп. ${c.frame.toFixed(1)} (${(frameToMeters(c.frame) - 10.5).toFixed(1)} м от шп.18)`;
+          updateAll(false);
+        });
+        row.querySelector('[data-field="lengthM"]').addEventListener('input', (e) => {
+          c.lengthM = Math.max(0.5, Number(e.target.value) || 1);
+          updateAll(false);
+        });
+        row.querySelector('.btn-remove-cargo').addEventListener('click', () => {
+          state.cargos = state.cargos.filter(item => item.id !== c.id);
+          updateAll(true);
+        });
+
+        container.appendChild(row);
+      }
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function updateAll(rebuildCargoList = true) {
+      const calc = computeBalance();
+
+      // KPIs
+      document.getElementById('kpi-payload').textContent = fmtKg(calc.payloadMass);
+      document.getElementById('kpi-payload').className = `mt-1 text-xl font-bold font-mono-tech ${calc.payloadMass > AIRCRAFT.maxPayload ? 'text-rose-400' : 'text-white'}`;
+
+      document.getElementById('kpi-zfw').textContent = fmtKg(calc.zfwMass);
+      document.getElementById('kpi-zfw-cg').textContent = `ЦТ: ${calc.zfwCgPct.toFixed(1)}% САХ`;
+
+      document.getElementById('kpi-tow').textContent = fmtKg(calc.towMass);
+      document.getElementById('kpi-tow').className = `mt-1 text-xl font-bold font-mono-tech ${calc.towMass > calc.maxTow ? 'text-rose-400' : 'text-white'}`;
+      document.getElementById('kpi-tow-cg').textContent = `ЦТ: ${calc.towCgPct.toFixed(1)}% САХ`;
+
+      document.getElementById('kpi-lw').textContent = fmtKg(calc.lwMass);
+      document.getElementById('kpi-lw').className = `mt-1 text-xl font-bold font-mono-tech ${calc.lwMass > AIRCRAFT.maxLanding ? 'text-rose-400' : 'text-white'}`;
+      document.getElementById('kpi-lw-cg').textContent = `ЦТ: ${calc.lwCgPct.toFixed(1)}% САХ`;
+
+      // Details box
+      document.getElementById('det-zfw-cg').textContent = `${calc.zfwCgPct.toFixed(1)}% САХ`;
+      document.getElementById('det-zfw-lim').textContent = `${calc.zfwBounds.pp.toFixed(1)}–${calc.zfwBounds.pz.toFixed(1)}%`;
+      document.getElementById('det-tow-cg').textContent = `${calc.towCgPct.toFixed(1)}% САХ`;
+      document.getElementById('det-tow-lim').textContent = `${calc.towBounds.pp.toFixed(1)}–${calc.towBounds.pz.toFixed(1)}%`;
+      document.getElementById('det-lw-cg').textContent = `${calc.lwCgPct.toFixed(1)}% САХ`;
+      document.getElementById('det-lw-lim').textContent = `${calc.lwBounds.pp.toFixed(1)}–${calc.lwBounds.pz.toFixed(1)}%`;
+
+      // Status banner
+      const statusCard = document.getElementById('status-card');
+      const statusTitle = document.getElementById('status-title');
+      const statusMessages = document.getElementById('status-messages');
+      const statusIconWrap = document.getElementById('status-icon-wrap');
+
+      if (calc.isValid) {
+        statusCard.className = 'lg:col-span-4 rounded-2xl border p-4 flex flex-col justify-between transition-colors bg-emerald-950/30 border-emerald-500/30';
+        statusIconWrap.className = 'w-9 h-9 rounded-lg flex items-center justify-center bg-emerald-500/20 text-emerald-400';
+        statusTitle.className = 'text-base font-bold text-emerald-300';
+        statusTitle.textContent = 'В ПРЕДЕЛАХ ДОПУСКА';
+        statusMessages.innerHTML = '<li>Все массовые и центровочные ограничения РЛЭ соблюдены.</li>';
+      } else {
+        statusCard.className = 'lg:col-span-4 rounded-2xl border p-4 flex flex-col justify-between transition-colors bg-rose-950/40 border-rose-500/40';
+        statusIconWrap.className = 'w-9 h-9 rounded-lg flex items-center justify-center bg-rose-500/20 text-rose-400';
+        statusTitle.className = 'text-base font-bold text-rose-300';
+        statusTitle.textContent = 'НАРУШЕНИЕ ОГРАНИЧЕНИЙ';
+        statusMessages.innerHTML = calc.warnings.map(w => `<li>• ${escapeHtml(w)}</li>`).join('');
+      }
+
+      document.getElementById('runway-badge').textContent = `МВМ ${fmtKg(calc.maxTow)}`;
+      document.getElementById('label-fuel-takeoff').textContent = fmtKg(calc.fuelTakeoff);
+      document.getElementById('fuel-takeoff-pct').textContent = Math.round((calc.fuelTakeoff / AIRCRAFT.maxFuel) * 100);
+      document.getElementById('label-fuel-burn').textContent = fmtKg(calc.fuelBurn);
+      document.getElementById('fuel-landing-lbl').textContent = fmtKg(calc.fuelLanding);
+
+      document.getElementById('tab-comp-mass').textContent = fmtKg(calc.compMass);
+      document.getElementById('tab-items-mass').textContent = fmtKg(calc.itemsMass);
+      const activeCount = state.compartments.filter(c => c.mass > 0).length + state.cargos.length;
+      document.getElementById('cargo-count-badge').textContent = activeCount;
+      if (rebuildCargoList) {
+        renderCompartments();
+        renderCargoList();
+      }
+      renderFuselageSvg(calc);
+      renderChart(calc);
+    }
+
+    // =========================================================================
+    // Автобалансировка грузов
+    // =========================================================================
+    function autoBalanceCargos() {
+      if (state.cargos.length === 0) {
+        showToast('Для автосдвига добавьте отдельные грузы или перераспределите вес между отсеками');
+        return;
+      }
+      // Целевая взлетная центровка — 28.0% САХ (оптимальная середина диапазона)
+      const targetTowPct = 28.0;
+      for (let iter = 0; iter < 12; iter++) {
+        const calc = computeBalance();
+        const diffPct = targetTowPct - calc.towCgPct;
+        if (Math.abs(diffPct) < 0.15) break;
+        // Сдвигаем все грузы пропорционально, оставаясь в пределах шп. 19–64
+        const deltaMeters = (diffPct / 100) * AIRCRAFT.macLength;
+        const deltaFrames = deltaMeters * (38.0 / 20.0);
+        for (const c of state.cargos) {
+          c.frame = Math.max(19, Math.min(64, Math.round((c.frame + deltaFrames) * 2) / 2));
+        }
+      }
+      updateAll(true);
+      showToast('Грузы сдвинуты к оптимальной центровке (~28% САХ)');
+    }
+
+    // =========================================================================
+    // Ведомость и печать
+    // =========================================================================
+    function generateManifestHtml() {
+      const calc = computeBalance();
+      const compRows = state.compartments.filter(c => c.mass > 0).map(c => ({
+        name: `${c.name}${c.note ? ' — ' + c.note : ''}`,
+        mass: c.mass,
+        pos: c.frames
+      }));
+      const itemRows = state.cargos.map(c => ({
+        name: c.name,
+        mass: c.mass,
+        pos: `шп. ${c.frame.toFixed(1)}`
+      }));
+      const rows = [...compRows, ...itemRows].map((r, idx) => `
+        <tr class="border-b border-slate-800">
+          <td class="py-1.5 pr-2">${idx + 1}</td>
+          <td class="py-1.5 pr-2">${escapeHtml(r.name)}</td>
+          <td class="py-1.5 pr-2 text-right">${fmtKg(r.mass)}</td>
+          <td class="py-1.5 text-right">${escapeHtml(r.pos)}</td>
+        </tr>
+      `).join('');
+
+      return `
+        <div class="space-y-3">
+          <div class="flex justify-between border-b border-slate-700 pb-2">
+            <div><strong>ТИП ВС:</strong> Ил-76МД · <strong>ВПП:</strong> ${state.runwayType === 'concrete' ? 'ИВПП (190 т)' : 'ГВПП (152 т)'}</div>
+            <div><strong>СТАТУС:</strong> ${calc.isValid ? 'ДОПУЩЕН' : 'НЕ ДОПУЩЕН'}</div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>Масса пустого: ${fmtKg(state.emptyMass)} (${state.emptyCgPct.toFixed(1)}% САХ)</div>
+            <div>Экипаж (шп. 10): ${fmtKg(state.crewMass)}</div>
+            <div>Коммерческая загрузка: ${fmtKg(calc.payloadMass)}</div>
+            <div>Безтопливная масса (ZFW): ${fmtKg(calc.zfwMass)} (${calc.zfwCgPct.toFixed(1)}% САХ)</div>
+            <div>Топливо на взлет: ${fmtKg(calc.fuelTakeoff)}</div>
+            <div>Взлетная масса (TOW): ${fmtKg(calc.towMass)} (${calc.towCgPct.toFixed(1)}% САХ)</div>
+            <div>Расход топлива: ${fmtKg(calc.fuelBurn)}</div>
+            <div>Посадочная масса (LW): ${fmtKg(calc.lwMass)} (${calc.lwCgPct.toFixed(1)}% САХ)</div>
+          </div>
+          <table class="w-full text-left border-collapse mt-2">
+            <thead>
+              <tr class="border-b border-slate-700 text-slate-400">
+                <th class="py-1">#</th>
+                <th class="py-1">Наименование груза</th>
+                <th class="py-1 text-right">Масса</th>
+                <th class="py-1 text-right">Размещение</th>
+              </tr>
+            </thead>
+            <tbody>${rows || '<tr><td colspan="4" class="py-2 text-slate-400">Грузы отсутствуют</td></tr>'}</tbody>
+          </table>
+          ${calc.warnings.length ? `<div class="p-2.5 rounded bg-rose-950/50 border border-rose-500/40 text-rose-300">Ограничения: ${calc.warnings.join(' ')}</div>` : ''}
+        </div>
+      `;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    // =========================================================================
+    // Инициализация событий
+    // =========================================================================
+    function init() {
+      // ВПП
+      const btnConcrete = document.getElementById('btn-runway-concrete');
+      const btnUnpaved = document.getElementById('btn-runway-unpaved');
+      btnConcrete.addEventListener('click', () => {
+        state.runwayType = 'concrete';
+        btnConcrete.className = 'px-2.5 py-1.5 rounded-md font-medium transition-colors bg-sky-600 text-white';
+        btnUnpaved.className = 'px-2.5 py-1.5 rounded-md font-medium transition-colors text-slate-300 hover:text-white';
+        updateAll(false);
+      });
+      btnUnpaved.addEventListener('click', () => {
+        state.runwayType = 'unpaved';
+        btnUnpaved.className = 'px-2.5 py-1.5 rounded-md font-medium transition-colors bg-sky-600 text-white';
+        btnConcrete.className = 'px-2.5 py-1.5 rounded-md font-medium transition-colors text-slate-300 hover:text-white';
+        updateAll(false);
+      });
+
+      // Параметры самолета
+      document.getElementById('input-empty-mass').addEventListener('input', (e) => {
+        state.emptyMass = Math.max(50000, Number(e.target.value) || 89000);
+        updateAll(false);
+      });
+      document.getElementById('input-empty-cg').addEventListener('input', (e) => {
+        state.emptyCgPct = Math.max(10, Math.min(50, Number(e.target.value) || 28));
+        updateAll(false);
+      });
+      document.getElementById('input-crew-mass').addEventListener('input', (e) => {
+        state.crewMass = Math.max(0, Number(e.target.value) || 0);
+        updateAll(false);
+      });
+
+      // Топливо
+      const sFuelTo = document.getElementById('slider-fuel-takeoff');
+      const iFuelTo = document.getElementById('input-fuel-takeoff');
+      const sFuelBurn = document.getElementById('slider-fuel-burn');
+      const iFuelBurn = document.getElementById('input-fuel-burn');
+
+      const syncFuel = (takeoff, burn) => {
+        state.fuelTakeoff = Math.max(0, Math.min(AIRCRAFT.maxFuel, takeoff));
+        state.fuelBurn = Math.max(0, Math.min(state.fuelTakeoff, burn));
+        sFuelTo.value = state.fuelTakeoff;
+        iFuelTo.value = state.fuelTakeoff;
+        sFuelBurn.max = state.fuelTakeoff;
+        sFuelBurn.value = state.fuelBurn;
+        iFuelBurn.value = state.fuelBurn;
+        updateAll(false);
+      };
+
+      sFuelTo.addEventListener('input', (e) => syncFuel(Number(e.target.value), state.fuelBurn));
+      iFuelTo.addEventListener('input', (e) => syncFuel(Number(e.target.value) || 0, state.fuelBurn));
+      sFuelBurn.addEventListener('input', (e) => syncFuel(state.fuelTakeoff, Number(e.target.value)));
+      iFuelBurn.addEventListener('input', (e) => syncFuel(state.fuelTakeoff, Number(e.target.value) || 0));
+
+      // Добавление груза
+      document.getElementById('btn-add-cargo').addEventListener('click', () => {
+        state.cargos.push({
+          id: state.nextId++,
+          name: `Груз №${state.nextId - 1}`,
+          mass: 4000,
+          frame: 36.0,
+          lengthM: 3.0,
+          category: 'pallet'
+        });
+        updateAll(true);
+      });
+
+      // Переключение вкладок: По отсекам / Отдельные грузы
+      const tabComp = document.getElementById('tab-compartments');
+      const tabItems = document.getElementById('tab-items');
+      const panelComp = document.getElementById('compartments-panel');
+      const panelItems = document.getElementById('cargo-list');
+      const btnAddCargo = document.getElementById('btn-add-cargo');
+      const btnClearComp = document.getElementById('btn-clear-compartments');
+
+      const switchTab = (tab) => {
+        state.activeTab = tab;
+        if (tab === 'compartments') {
+          tabComp.className = 'flex-1 flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-sky-600 text-white';
+          tabItems.className = 'flex-1 flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors text-slate-400 hover:text-white';
+          panelComp.classList.remove('hidden');
+          panelItems.classList.add('hidden');
+          btnClearComp.classList.remove('hidden');
+          btnAddCargo.classList.add('hidden');
+        } else {
+          tabItems.className = 'flex-1 flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-sky-600 text-white';
+          tabComp.className = 'flex-1 flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors text-slate-400 hover:text-white';
+          panelItems.classList.remove('hidden');
+          panelComp.classList.add('hidden');
+          btnAddCargo.classList.remove('hidden');
+          btnClearComp.classList.add('hidden');
+        }
+      };
+
+      tabComp.addEventListener('click', () => switchTab('compartments'));
+      tabItems.addEventListener('click', () => switchTab('items'));
+
+      btnClearComp.addEventListener('click', () => {
+        state.compartments.forEach(c => { c.mass = 0; });
+        updateAll(true);
+        showToast('Вес по отсекам обнулен');
+      });
+
+      // Пресеты
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.getAttribute('data-preset');
+          const p = PRESETS[key];
+          if (!p) return;
+          if (p.compMasses) {
+            state.compartments.forEach(c => { c.mass = p.compMasses[c.id] || 0; });
+          } else {
+            state.compartments.forEach(c => { c.mass = 0; });
+          }
+          state.cargos = (p.cargos || []).map(c => ({ ...c, id: state.nextId++ }));
+          switchTab(p.activeTab || (state.cargos.length > 0 ? 'items' : 'compartments'));
+          syncFuel(p.fuelTakeoff, p.fuelBurn);
+          updateAll(true);
+          showToast(`Загружен пресет: ${btn.textContent.trim()}`);
+        });
+      });
+
+      // Автобаланс
+      document.getElementById('btn-autobalance').addEventListener('click', autoBalanceCargos);
+
+      // Ведомость
+      const modal = document.getElementById('manifest-modal');
+      document.getElementById('btn-manifest').addEventListener('click', () => {
+        document.getElementById('manifest-body').innerHTML = generateManifestHtml();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+      document.getElementById('btn-close-manifest').addEventListener('click', () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      document.getElementById('btn-copy-manifest').addEventListener('click', () => {
+        const text = document.getElementById('manifest-body').innerText;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('Ведомость скопирована'));
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('Ведомость скопирована');
+        }
+      });
+      document.getElementById('btn-print-manifest').addEventListener('click', () => {
+        document.getElementById('print-area').innerHTML = generateManifestHtml();
+        window.print();
+      });
+
+      if (window.lucide) lucide.createIcons();
+      updateAll(true);
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
